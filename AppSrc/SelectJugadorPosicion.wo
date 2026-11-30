@@ -1,0 +1,148 @@
+﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugadorPosicion.wo
+// SelectJugadorPosicion
+//
+
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg
+Use cposicionDataDictionaryAlt.dd
+Use cligaDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+Use cWebList.pkg
+Use cWebColumn.pkg
+Use cWebButton.pkg
+
+Object oSelectJugadorPosicion is a cWebView
+    Set piColumnCount to 12
+    Set psCaption to "Editar posiciones"
+    Set piWidth to 700
+
+    Object oliga_DD is a cligaDataDictionary
+    End_Object 
+
+    Object oequipo_DD is a cequipoDataDictionary
+        Set DDO_Server To oliga_DD
+    End_Object 
+
+    Object ojugador_DD is a cjugadorDataDictionary
+        Set DDO_Server To oequipo_DD
+    End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object 
+    
+    Object oposicionAlt_DD is a cposicionDataDictionaryAlt
+    End_Object
+
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server To ojugador_DD
+        Set DDO_Server To oposicion_DD
+    End_Object 
+
+    Set Main_DD To ojugadorposicion_DD
+    Set Server  To ojugadorposicion_DD
+
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 16
+
+        Object oListaPosicionesDisponibles is a cWebList
+            Set Server to oposicionAlt_DD
+            Set piColumnSpan to 5
+            Set piColumnIndex to 0
+            
+            Object oWebColumn1 is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Nombre de posicion"
+                Set piWidth to 50
+            End_Object
+        End_Object
+
+        Object oBotonQuitarPosicion is a cWebButton
+            Set piColumnSpan to 2
+            Set psCaption to "<-"
+            Set piColumnIndex to 6
+        
+            Procedure OnClick
+                RowID riJugadorPos
+
+        // 1. Verificar que haya una relación seleccionada
+        Get CurrentRowId of ojugadorposicion_DD to riJugadorPos
+        If (IsNullRowId(riJugadorPos)) Begin
+            Procedure_Return
+        End
+
+        // 2. Eliminar el registro
+        Send Request_Delete of ojugadorposicion_DD
+
+        // 3. SOLUCIÓN AL ERROR 25: Limpiar el DD y posicionarse en el primer registro restante
+        Send Clear of ojugadorposicion_DD
+        Send Find of ojugadorposicion_DD FIRST_RECORD 1
+
+        // 4. Refrescar las listas de forma segura
+        Send GridRefresh of oListaPosicionesJugador
+        Send GridRefresh of oListaPosicionesDisponibles
+            End_Procedure
+        End_Object
+
+        Object oBotonTraerPosicion is a cWebButton
+            Set piColumnSpan to 2
+            Set psCaption to "->"
+            Set piColumnIndex to 8
+        
+            Procedure OnClick
+                Boolean bErr
+        RowID riPosicion riJugador
+
+        // 1. Verificar que haya un jugador y una posición seleccionada
+        Get CurrentRowId of ojugador_DD to riJugador
+        Get CurrentRowId of oposicionAlt_DD to riPosicion
+
+        If (IsNullRowId(riJugador) or IsNullRowId(riPosicion)) Begin
+            Procedure_Return
+        End
+
+        // 2. Preparar el nuevo registro en la tabla intermedia
+        Send Clear of ojugadorposicion_DD
+        
+        // Sincronizar oposicion_DD (padre de ojugadorposicion_DD) con la fila elegida en el Alt
+        Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
+
+        // 3. Validar y guardar en DataFlex
+        Get Request_Validate of ojugadorposicion_DD to bErr
+        If (not(bErr)) Begin
+            Send Request_Save of ojugadorposicion_DD
+            
+            // 4. Refrescar las listas visuales
+            Send GridRefresh of oListaPosicionesJugador
+            Send GridRefresh of oListaPosicionesDisponibles
+        End
+            End_Procedure
+        End_Object
+
+        Object oListaPosicionesJugador is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 5
+            Set piColumnIndex to 11
+            Object oColumnaJugadorSelect is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones del jugador"
+                Set piWidth to 50
+            End_Object
+        End_Object
+    End_Object 
+    
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
+        
+        Send Find of oposicionAlt_DD FIRST_RECORD 1
+        Send GridRefresh of oListaPosicionesDisponibles
+        
+        Send Find of ojugadorposicion_DD FIRST_RECORD 1
+    Send GridRefresh of oListaPosicionesJugador
+    End_Procedure
+
+End_Object 
