@@ -1,5 +1,5 @@
 Compiling Program: C:\DataFlex Projects\FutbolWebApp\AppSrc\WebApp.src
-Memory Available: 19568013312
+Memory Available: 17118429184
 1>Use AllWebAppClasses.pkg
 Using pre-compiled package ALLWEBAPPCLASSES.PKG
 Including file: AllWebAppClasses.x64.pkd    (C:\Program Files\DataFlex 25.0\Pkg\AllWebAppClasses.x64.pkd)
@@ -3910,61 +3910,43 @@ Including file: cposicionDataDictionaryAlt.dd    (C:\DataFlex Projects\FutbolWeb
 39474>>>            Set piColumnIndex to 6
 39475>>>        
 39475>>>            Procedure OnClick
-39478>>>                RowID riJugadorPos
-39478>>>
-39478>>>        // 1. Verificar que haya una relación seleccionada
-39478>>>        Get CurrentRowId of ojugadorposicion_DD to riJugadorPos
-39479>>>        If (IsNullRowId(riJugadorPos)) Begin
-39481>>>            Procedure_Return
-39482>>>        End
-39482>>>>
+39478>>>                Send Request_Delete of ojugadorposicion_DD
+39479>>>                Send RefreshListFromDD of oListaPosicionesJugador
+39480>>>            End_Procedure
+39481>>>        End_Object
 39482>>>
-39482>>>        // 2. Eliminar el registro
-39482>>>        Send Request_Delete of ojugadorposicion_DD
-39483>>>
-39483>>>        // 3. SOLUCIÓN AL ERROR 25: Limpiar el DD y posicionarse en el primer registro restante
-39483>>>        Send Clear of ojugadorposicion_DD
-39484>>>        Send Find of ojugadorposicion_DD FIRST_RECORD 1
-39485>>>
-39485>>>        // 4. Refrescar las listas de forma segura
-39485>>>        Send GridRefresh of oListaPosicionesJugador
-39486>>>        Send GridRefresh of oListaPosicionesDisponibles
-39487>>>            End_Procedure
-39488>>>        End_Object
-39489>>>
-39489>>>        Object oBotonTraerPosicion is a cWebButton
-39491>>>            Set piColumnSpan to 2
-39492>>>            Set psCaption to "->"
-39493>>>            Set piColumnIndex to 8
-39494>>>        
-39494>>>            Procedure OnClick
-39497>>>                Boolean bErr
-39497>>>        RowID riPosicion riJugador
-39497>>>
-39497>>>        // 1. Verificar que haya un jugador y una posición seleccionada
-39497>>>        Get CurrentRowId of ojugador_DD to riJugador
-39498>>>        Get CurrentRowId of oposicionAlt_DD to riPosicion
-39499>>>
-39499>>>        If (IsNullRowId(riJugador) or IsNullRowId(riPosicion)) Begin
-39501>>>            Procedure_Return
-39502>>>        End
-39502>>>>
-39502>>>
-39502>>>        // 2. Preparar el nuevo registro en la tabla intermedia
-39502>>>        Send Clear of ojugadorposicion_DD
-39503>>>        
-39503>>>        // Sincronizar oposicion_DD (padre de ojugadorposicion_DD) con la fila elegida en el Alt
-39503>>>        Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
-39504>>>
-39504>>>        // 3. Validar y guardar en DataFlex
-39504>>>        Get Request_Validate of ojugadorposicion_DD to bErr
-39505>>>        If (not(bErr)) Begin
-39507>>>            Send Request_Save of ojugadorposicion_DD
-39508>>>            
-39508>>>            // 4. Refrescar las listas visuales
-39508>>>            Send GridRefresh of oListaPosicionesJugador
-39509>>>            Send GridRefresh of oListaPosicionesDisponibles
-39510>>>        End
+39482>>>        Object oBotonTraerPosicion is a cWebButton
+39484>>>            Set piColumnSpan to 2
+39485>>>            Set psCaption to "->"
+39486>>>            Set piColumnIndex to 8
+39487>>>        
+39487>>>            Procedure OnClick
+39490>>>                Integer iPosicionID iJugadorID
+39490>>>                Boolean bFound
+39490>>>                
+39490>>>                Get Field_Current_Value of oposicionAlt_DD Field posicion.ID to iPosicionID
+39491>>>                Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+39492>>>                
+39492>>>                Send Request_Clear of ojugadorposicion_DD
+39493>>>                
+39493>>>                Move iPosicionID to jugadorposicion.PosicionID
+39494>>>                Move iJugadorID to jugadorposicion.JugadorID
+39495>>>                Send Request_Find to ojugadorposicion_DD EQ jugadorposicion.File_Number 2
+39496>>>                Move Found to bFound
+39497>>>                If (bFound) Begin
+39499>>>                    Send ShowInfoBox "Esta posicion ya esta asignada"
+39500>>>                End
+39500>>>>
+39500>>>                Else Begin
+39501>>>                    Send Request_Clear of oposicion_DD
+39502>>>                    Move iPosicionID to posicion.ID
+39503>>>                    Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+39504>>>                    Move Found to bFound
+39505>>>                If (bFound)
+39507>>>                    Send Request_Save of ojugadorposicion_DD
+39508>>>                Else          
+39509>>>                    Send RefreshListFromDD of oListaPosicionesJugador
+39510>>>                End
 39510>>>>
 39510>>>            End_Procedure
 39511>>>        End_Object
@@ -3981,32 +3963,122 @@ Including file: cposicionDataDictionaryAlt.dd    (C:\DataFlex Projects\FutbolWeb
 39523>>>        End_Object
 39524>>>    End_Object 
 39525>>>    
-39525>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
-39528>>>        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
-39530>>>        
-39530>>>        Send Find of oposicionAlt_DD FIRST_RECORD 1
-39531>>>        Send GridRefresh of oListaPosicionesDisponibles
-39532>>>        
-39532>>>        Send Find of ojugadorposicion_DD FIRST_RECORD 1
-39533>>>    Send GridRefresh of oListaPosicionesJugador
-39534>>>    End_Procedure
-39535>>>
-39535>>>End_Object 
-39536>    Set phoDefaultView to oDashboard
-39537>
-39537>End_Object
-39538>
-39538>Send StartWebApp of oWebApp
-39539>
+39525>>>    Object oDragDrop is a cWebDragDropHelper
+39527>>>        
+39527>>>        Send RegisterDragSource oListaPosicionesJugador C_WebDragListRow
+39528>>>        Send RegisterDragSource oListaPosicionesDisponibles C_WebDragListRow
+39529>>>        
+39529>>>        Send RegisterDropTarget oListaPosicionesJugador C_WebDropListRow
+39530>>>        Send RegisterDropTarget oListaPosicionesDisponibles C_WebDropListRow
+39531>>>        
+39531>>>        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+39534>>>            Forward Send OnDrop hoDragSource hoDropTarget eDropPosition
+39536>>>            
+39536>>>            tWebListDragData listDragData
+39536>>>            tWebListDragData listDragData
+39536>>>            String sNombrePosicion
+39536>>>            Boolean bFound
+39536>>>            Integer iJugadorPosicionID iPosicionID iJugadorID
+39536>>>            RowID riCurRowID
+39536>>>            
+39536>>>            If (hoDragSource = hoDropTarget) Begin
+39538>>>                Send ShowInfoBox "No se ha realizado ninguna accion"
+39539>>>            End
+39539>>>>
+39539>>>            Else Begin
+39540>>>                Get DragData of hoDragSource to listDragData
+39541>>>                Move (DeserializeRowID(listDragData.data.sRowID)) to riCurRowID
+39542>>>                
+39542>>>                If (hoDragSource = oListaPosicionesDisponibles) Begin
+39544>>>                    Move (FindByRowID(posicion.File_Number, riCurRowID)) to bFound
+39545>>>                    
+39545>>>                    If (bFound) Begin
+39547>>>                        Send Request_Find of oposicionAlt_DD EQ posicion.File_Number 1
+39548>>>                        Move Found to bFound
+39549>>>                        
+39549>>>                        If (bFound) Begin
+39551>>>                            Get Field_Current_Value of oposicionAlt_DD Field posicion.ID to iPosicionID
+39552>>>                            Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+39553>>>                            
+39553>>>                            Send Clear of ojugadorposicion_DD
+39554>>>                            
+39554>>>                            Move iPosicionID to jugadorposicion.PosicionID
+39555>>>                            Move iJugadorID to jugadorposicion.JugadorID
+39556>>>                            
+39556>>>                            Send Request_Find of ojugadorposicion_DD EQ jugadorposicion.File_Number 2
+39557>>>                            Move Found to bFound
+39558>>>                            
+39558>>>                            If (bFound) Begin
+39560>>>                                Send ShowInfoBox "Esta posicion ya esta asignada"
+39561>>>                            End
+39561>>>>
+39561>>>                            Else Begin
+39562>>>                                Send Clear of oposicion_DD
+39563>>>                                Move iPosicionID to posicion.ID
+39564>>>                                Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+39565>>>                                Move Found to bFound
+39566>>>                                
+39566>>>                                If (not(bFound)) Begin
+39568>>>                                    Send ShowInfoBox "Posicion no encontrada"
+39569>>>                                End
+39569>>>>
+39569>>>                                Else Begin
+39570>>>                                    Send Request_Save of ojugadorposicion_DD
+39571>>>                                    Send RefreshListFromDD of oListaPosicionesJugador
+39572>>>                                End
+39572>>>>
+39572>>>                            End
+39572>>>>
+39572>>>                        End
+39572>>>>
+39572>>>                    End
+39572>>>>
+39572>>>                End
+39572>>>>
+39572>>>                Else If (hoDragSource = oListaPosicionesJugador) Begin
+39575>>>                    If (not(IsNullRowID(riCurRowID))) Begin
+39577>>>                        Move (FindByRowID(jugadorposicion.File_Number, riCurRowID)) to bFound
+39578>>>                        If (bFound) Begin
+39580>>>                            Send Request_Find of ojugadorposicion_DD EQ jugadorposicion.File_Number 1
+39581>>>                            Send Request_Delete of ojugadorposicion_DD
+39582>>>                            Send RefreshListFromDD of oListaPosicionesJugador
+39583>>>                        End
+39583>>>>
+39583>>>                    End
+39583>>>>
+39583>>>                End
+39583>>>>
+39583>>>            End
+39583>>>>
+39583>>>        End_Procedure     
+39584>>>    End_Object
+39585>>>    
+39585>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+39588>>>        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
+39590>>>        
+39590>>>        Send Find of oposicionAlt_DD FIRST_RECORD 1
+39591>>>        Send GridRefresh of oListaPosicionesDisponibles
+39592>>>        
+39592>>>        Send Find of ojugadorposicion_DD FIRST_RECORD 1
+39593>>>    Send GridRefresh of oListaPosicionesJugador
+39594>>>    End_Procedure
+39595>>>
+39595>>>End_Object 
+39596>    Set phoDefaultView to oDashboard
+39597>
+39597>End_Object
+39598>
+39598>Send StartWebApp of oWebApp
+39599>
 Summary
-Memory Available: 19555454976
+Memory Available: 17090867200
 Total Warnings : 0
 Total Errors   : 0
-Total Symbols  : 25739
+Total Symbols  : 25764
 Total Resources: 0
-Total Commands : 39538
+Total Commands : 39598
 Total Windows  : 0
 Total Pages    : 0
-Static Data    : 490053
-Message area   : 267634
-Total Blocks   : 17525
+Static Data    : 491031
+Message area   : 268021
+Total Blocks   : 17548

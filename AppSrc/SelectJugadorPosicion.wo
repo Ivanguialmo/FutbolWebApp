@@ -67,24 +67,8 @@ Object oSelectJugadorPosicion is a cWebView
             Set piColumnIndex to 6
         
             Procedure OnClick
-                RowID riJugadorPos
-
-        // 1. Verificar que haya una relación seleccionada
-        Get CurrentRowId of ojugadorposicion_DD to riJugadorPos
-        If (IsNullRowId(riJugadorPos)) Begin
-            Procedure_Return
-        End
-
-        // 2. Eliminar el registro
-        Send Request_Delete of ojugadorposicion_DD
-
-        // 3. SOLUCIÓN AL ERROR 25: Limpiar el DD y posicionarse en el primer registro restante
-        Send Clear of ojugadorposicion_DD
-        Send Find of ojugadorposicion_DD FIRST_RECORD 1
-
-        // 4. Refrescar las listas de forma segura
-        Send GridRefresh of oListaPosicionesJugador
-        Send GridRefresh of oListaPosicionesDisponibles
+                Send Request_Delete of ojugadorposicion_DD
+                Send RefreshListFromDD of oListaPosicionesJugador
             End_Procedure
         End_Object
 
@@ -94,32 +78,31 @@ Object oSelectJugadorPosicion is a cWebView
             Set piColumnIndex to 8
         
             Procedure OnClick
-                Boolean bErr
-        RowID riPosicion riJugador
-
-        // 1. Verificar que haya un jugador y una posición seleccionada
-        Get CurrentRowId of ojugador_DD to riJugador
-        Get CurrentRowId of oposicionAlt_DD to riPosicion
-
-        If (IsNullRowId(riJugador) or IsNullRowId(riPosicion)) Begin
-            Procedure_Return
-        End
-
-        // 2. Preparar el nuevo registro en la tabla intermedia
-        Send Clear of ojugadorposicion_DD
-        
-        // Sincronizar oposicion_DD (padre de ojugadorposicion_DD) con la fila elegida en el Alt
-        Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
-
-        // 3. Validar y guardar en DataFlex
-        Get Request_Validate of ojugadorposicion_DD to bErr
-        If (not(bErr)) Begin
-            Send Request_Save of ojugadorposicion_DD
-            
-            // 4. Refrescar las listas visuales
-            Send GridRefresh of oListaPosicionesJugador
-            Send GridRefresh of oListaPosicionesDisponibles
-        End
+                Integer iPosicionID iJugadorID
+                Boolean bFound
+                
+                Get Field_Current_Value of oposicionAlt_DD Field posicion.ID to iPosicionID
+                Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+                
+                Send Request_Clear of ojugadorposicion_DD
+                
+                Move iPosicionID to jugadorposicion.PosicionID
+                Move iJugadorID to jugadorposicion.JugadorID
+                Send Request_Find to ojugadorposicion_DD EQ jugadorposicion.File_Number 2
+                Move Found to bFound
+                If (bFound) Begin
+                    Send ShowInfoBox "Esta posicion ya esta asignada"
+                End
+                Else Begin
+                    Send Request_Clear of oposicion_DD
+                    Move iPosicionID to posicion.ID
+                    Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+                    Move Found to bFound
+                If (bFound)
+                    Send Request_Save of ojugadorposicion_DD
+                Else          
+                    Send RefreshListFromDD of oListaPosicionesJugador
+                End
             End_Procedure
         End_Object
 
@@ -134,6 +117,83 @@ Object oSelectJugadorPosicion is a cWebView
             End_Object
         End_Object
     End_Object 
+    
+    Object oDragDrop is a cWebDragDropHelper
+        
+        Send RegisterDragSource oListaPosicionesJugador C_WebDragListRow
+        Send RegisterDragSource oListaPosicionesDisponibles C_WebDragListRow
+        
+        Send RegisterDropTarget oListaPosicionesJugador C_WebDropListRow
+        Send RegisterDropTarget oListaPosicionesDisponibles C_WebDropListRow
+        
+        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+            Forward Send OnDrop hoDragSource hoDropTarget eDropPosition
+            
+            tWebListDragData listDragData
+            String sNombrePosicion
+            Boolean bFound
+            Integer iJugadorPosicionID iPosicionID iJugadorID
+            RowID riCurRowID
+            
+            If (hoDragSource = hoDropTarget) Begin
+                Send ShowInfoBox "No se ha realizado ninguna accion"
+            End
+            Else Begin
+                Get DragData of hoDragSource to listDragData
+                Move (DeserializeRowID(listDragData.data.sRowID)) to riCurRowID
+                
+                If (hoDragSource = oListaPosicionesDisponibles) Begin
+                    Move (FindByRowID(posicion.File_Number, riCurRowID)) to bFound
+                    
+                    If (bFound) Begin
+                        Send Request_Find of oposicionAlt_DD EQ posicion.File_Number 1
+                        Move Found to bFound
+                        
+                        If (bFound) Begin
+                            Get Field_Current_Value of oposicionAlt_DD Field posicion.ID to iPosicionID
+                            Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+                            
+                            Send Clear of ojugadorposicion_DD
+                            
+                            Move iPosicionID to jugadorposicion.PosicionID
+                            Move iJugadorID to jugadorposicion.JugadorID
+                            
+                            Send Request_Find of ojugadorposicion_DD EQ jugadorposicion.File_Number 2
+                            Move Found to bFound
+                            
+                            If (bFound) Begin
+                                Send ShowInfoBox "Esta posicion ya esta asignada"
+                            End
+                            Else Begin
+                                Send Clear of oposicion_DD
+                                Move iPosicionID to posicion.ID
+                                Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+                                Move Found to bFound
+                                
+                                If (not(bFound)) Begin
+                                    Send ShowInfoBox "Posicion no encontrada"
+                                End
+                                Else Begin
+                                    Send Request_Save of ojugadorposicion_DD
+                                    Send RefreshListFromDD of oListaPosicionesJugador
+                                End
+                            End
+                        End
+                    End
+                End
+                Else If (hoDragSource = oListaPosicionesJugador) Begin
+                    If (not(IsNullRowID(riCurRowID))) Begin
+                        Move (FindByRowID(jugadorposicion.File_Number, riCurRowID)) to bFound
+                        If (bFound) Begin
+                            Send Request_Find of ojugadorposicion_DD EQ jugadorposicion.File_Number 1
+                            Send Request_Delete of ojugadorposicion_DD
+                            Send RefreshListFromDD of oListaPosicionesJugador
+                        End
+                    End
+                End
+            End
+        End_Procedure     
+    End_Object
     
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
