@@ -112,6 +112,20 @@ Object oDashboard is a cWebView
             
         End_Object
 
+        Object oTileArchivos is a cWebHtmlBox
+            Set pbServerOnClick to True
+            Set piColumnSpan to 7
+            Set psCSSClass to "Tile Dark"
+            Set psHtml to '<div class="WebCon_Sizer" data-ServerOnClick="openview"><div Class="Tile_Title">Subir archivos</div><div class="Tile_Subtitle"></div></div>'
+            Set piColumnIndex to 0
+            
+            WebRegisterPath ntNavigateForwardCustom oSubirFiles
+            
+            Procedure OnClick String sId String sParam
+                Send NavigatePath
+            End_Procedure
+        End_Object
+
         Object oTilePosicion is a cWebHtmlBox
             Set pbServerOnClick to True
             Set piColumnSpan to 7

@@ -1,0 +1,125 @@
+﻿
+Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+
+    Set piWidth to 700
+    Set psCaption to "Subir Files"
+
+    Function ArchivoExiste String sRuta Returns Boolean
+        Boolean bExiste
+
+        File_Exist sRuta bExiste
+
+        Function_Return bExiste
+    End_Function
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        Object oSubirBlanco is a cWebGroup
+            Set psCaption to "Subir a carpeta blanco"
+            Set piColumnCount to 12
+            Set piColumnSpan to 12
+        End_Object
+
+        Object oSubirNegro is a cWebGroup
+            Set psCaption to "Subir a carpeta negro"
+            Set piColumnCount to 12
+            Set piColumnSpan to 12
+        End_Object
+
+        Object oSubirBoton is a cWebGroup
+            Set psCaption to "Subir archivo a blanco por boton"
+            Set piColumnCount to 12
+            Set piColumnSpan to 12
+
+            Object oUploadBlanco is a cWebFileUploadButton
+                Set piColumnSpan to 12
+                Set psCaption to "Buscar archivo"
+                Set pbMultiFile to False
+
+                Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                    String sPath
+                    String sFolder
+                    Boolean bExiste
+
+                    If (Lowercase(Right(sFileName, 4)) <> ".txt") Begin
+                        Send ShowInfoBox "Solo se permiten archivos .txt" "Error"
+                        Function_Return ""
+                    End
+
+                    Move "C:\DataFlex Projects\FutbolWebApp\Blanco" to sFolder
+
+                    Move (sFolder + "\" + sFileName) to sPath
+
+                    Get ArchivoExiste of oSubirFiles sPath to bExiste
+
+                    If (bExiste) Begin
+                        Send ShowInfoBox "Error: Este archivo ya existe en la carpeta blanco." "Error"
+                        Function_Return ""
+                    End
+
+                    Function_Return sPath
+
+                End_Function
+            End_Object
+
+        End_Object
+
+    End_Object
+    
+    Object oFileDropHelper is a cWebDragDropFileHelper
+
+    Set pbMultiFile to True
+
+    Send RegisterDropTarget oSubirBlanco C_WebDropOnControl
+    Send RegisterDropTarget oSubirNegro C_WebDropOnControl
+
+
+        Function OnFileDrop String sFileName Integer iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sPath
+            String sFolder
+            Boolean bExiste
+
+            If (Lowercase(Right(sFileName, 4)) <> ".txt") Begin
+                Send ShowInfoBox "Error: Solo se permiten archivos .txt" "Error"
+                Function_Return ""
+            End
+
+            If (hoDropTarget = oSubirBlanco) Begin
+                Move "C:\DataFlex Projects\FutbolWebApp\Blanco" to sFolder
+            End
+            Else If (hoDropTarget = oSubirNegro) Begin
+                Move "C:\DataFlex Projects\FutbolWebApp\Negro" to sFolder
+            End
+            Else Begin
+                Function_Return ""
+            End
+
+            Move (sFolder + "\" + sFileName) to sPath
+
+            Get ArchivoExiste of oSubirFiles sPath to bExiste
+
+            If (bExiste) Begin
+                Send ShowInfoBox "Error: Este archivo ya existe en la carpeta de destino." "Error"
+                Function_Return ""
+            End
+
+            Function_Return sPath
+
+        End_Function
+
+        Send RegisterUploadFolder of ghoWebResourceManager ;
+            "C:\DataFlex Projects\FutbolWebApp\Blanco"
+
+        Send RegisterUploadFolder of ghoWebResourceManager ;
+            "C:\DataFlex Projects\FutbolWebApp\Negro"
+
+    End_Object
+
+End_Object
