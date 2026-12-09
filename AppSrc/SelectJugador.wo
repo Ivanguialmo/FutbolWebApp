@@ -100,8 +100,6 @@ Object oSelectJugador is a cWebView
             Set piColumnIndex to 0
             Set pbServerOnChange to True
             
-            Set pbServerOnChange to True
-            
             Procedure OnChange String sNewValue String sOldValue
                 Forward Send OnChange sNewValue sOldValue
                 
