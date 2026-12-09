@@ -7,59 +7,26 @@ GroupCount=1
 HorizontalGroups=1
 [TabGroup0]
 GroupSize=40
-SelectedTab=1
+SelectedTab=0
 [Window0]
-Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectEntrenador.wo
+Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\Dashboard.wo
 ViewType=1
 Top=21
 Left=0
 Bottom=760
 Right=1485
-CursorLine=96
-CursorColumn=25
-TabIndex=2
+CursorLine=114
+CursorColumn=28
+TabIndex=1
 TabGroup=0
 [Window1]
-Filename=C:\DataFlex Projects\FutbolWebApp\DDSrc\cligaDataDictionary.dd
+Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\SubirFiles.wo
 ViewType=1
 Top=21
 Left=0
 Bottom=760
 Right=1485
-CursorLine=30
-CursorColumn=9
-TabIndex=4
-TabGroup=0
-[Window2]
-Filename=C:\DataFlex Projects\FutbolWebApp\DDSrc\cjugadorDataDictionary.dd
-ViewType=1
-Top=21
-Left=0
-Bottom=760
-Right=1485
-CursorLine=48
-CursorColumn=9
-TabIndex=3
-TabGroup=0
-[Window3]
-Filename=C:\DataFlex Projects\FutbolWebApp\DDSrc\cequipoDataDictionary.dd
-ViewType=1
-Top=21
-Left=0
-Bottom=760
-Right=1485
-CursorLine=67
-CursorColumn=9
+CursorLine=15
+CursorColumn=32
 TabIndex=0
-TabGroup=0
-[Window4]
-Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugador.wo
-ViewType=1
-Top=21
-Left=0
-Bottom=760
-Right=1485
-CursorLine=163
-CursorColumn=12
-TabIndex=1
 TabGroup=0
